@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="ParkSmart București – platformă smart city pentru rezervarea și partajarea locurilor de parcare." />
+  <title>ParkSmart București</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-Sl2xNV1AqHcogW4Z7l66iRS0LlwM651c01qmPvvrLpzjAU6YewsGmmKzBSSMSmc5QwDFi1Cdm42HcImxEInilg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <div class="app" data-theme="light">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon"><i class="fas fa-parking"></i></span>
+        <div>
+          <h1>ParkSmart București</h1>
+          <p>Parteneriat smart-city pentru parcări partajate</p>
+        </div>
+      </div>
+      <nav class="top-nav">
+        <button class="chip active" data-panel="home">Acasă</button>
+        <button class="chip" data-panel="buyer">Caut loc</button>
+        <button class="chip" data-panel="owner">Sunt titular</button>
+        <button class="chip" data-panel="impact">Impact & Pilot</button>
+      </nav>
+      <div class="actions">
+        <button class="action" id="openNotifications"><i class="fas fa-bell"></i><span class="badge" data-badge>0</span></button>
+        <button class="action" id="toggleTheme"><i class="fas fa-moon"></i></button>
+        <button class="btn primary" id="ctaButton">Începe pilotul</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <aside class="sidebar" data-sidebar>
+        <section class="panel" id="panel-home" data-panel-content>
+          <div class="hero">
+            <span class="hero-pill">Povestea de început</span>
+            <h2>De la o discuție între vecini la un proiect smart-city complet.</h2>
+            <p>
+              ParkSmart București pornește din Piața Victoriei, unde locurile rezidențiale stăteau goale ore întregi. Am construit un
+              prototip funcțional care permite titularilor să își partajeze locul atunci când nu îl folosesc, iar șoferii să rezerve
+              rapid și legal, cu tarife între 1 și 5 lei/oră. Primăria primește transparență totală și venituri noi.
+            </p>
+            <div class="hero-actions">
+              <button class="btn primary" data-panel="buyer">Vreau să rezerv</button>
+              <button class="btn ghost" data-panel="owner">Am un loc liber</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span>Total locuri active</span>
+              <strong data-stat="spots">0</strong>
+              <p>rezidențiale + publice integrate în pilot</p>
+            </article>
+            <article class="stat-card">
+              <span>Rezervări confirmate</span>
+              <strong data-stat="bookings">0</strong>
+              <p>flux operațional complet auditabil</p>
+            </article>
+            <article class="stat-card">
+              <span>Venituri estimate primărie</span>
+              <strong data-stat="city-income">0 lei</strong>
+              <p>calcul transparent pentru scenariul pilot</p>
+            </article>
+          </div>
+
+          <div class="timeline">
+            <h3>Planul de implementare</h3>
+            <ul>
+              <li>
+                <span>Săptămâna 1-2</span>
+                Protocol cu Primăria, validarea cadrului legal și selecția zonelor pilot.
+              </li>
+              <li>
+                <span>Săptămâna 3-4</span>
+                Integrare tehnică, verificarea documentelor titularilor și fluxuri foto pentru raportare.
+              </li>
+              <li>
+                <span>Săptămâna 5-6</span>
+                Lansare pilot, campanie de informare și monitorizare live din dashboardul ParkSmart.
+              </li>
+              <li>
+                <span>Săptămâna 7-8</span>
+                Analiza indicatorilor, extindere graduală și integrare cu sistemul municipal de plăți.
+              </li>
+            </ul>
+          </div>
+
+          <div class="story-cards">
+            <article>
+              <i class="fas fa-compass"></i>
+              <h4>Navigație live</h4>
+              <p>Direcții către locul rezervat și countdown până la expirarea intervalului.</p>
+            </article>
+            <article>
+              <i class="fas fa-shield-check"></i>
+              <h4>Trasabilitate GDPR</h4>
+              <p>Documente criptate, audit trail complet și raportări foto pentru abuzuri.</p>
+            </article>
+            <article>
+              <i class="fas fa-chart-line"></i>
+              <h4>Decizii bazate pe date</h4>
+              <p>Heatmap-uri, nivel de ocupare și scenarii de tarifare pentru administrație.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-buyer" data-panel-content>
+          <header class="panel-header">
+            <h2>Rezervă inteligent</h2>
+            <p>Selectează un interval și găsește cel mai potrivit loc disponibil.</p>
+          </header>
+
+          <div class="panel-block">
+            <label>Caută zonă</label>
+            <div class="search">
+              <i class="fas fa-magnifying-glass"></i>
+              <input type="search" id="searchInput" placeholder="Ex: Piața Victoriei" />
+            </div>
+            <div class="filters" data-filters>
+              <button class="chip small active" data-filter="all">Toate</button>
+              <button class="chip small" data-filter="public">Public</button>
+              <button class="chip small" data-filter="residential">Rezidențial</button>
+              <button class="chip small" data-filter="evening">Disponibil seara</button>
+              <button class="chip small" data-filter="electric">Cu încărcare EV</button>
+            </div>
+            <div class="date-grid">
+              <input type="text" id="datePicker" placeholder="Data" />
+              <input type="text" id="startPicker" placeholder="Start" />
+              <input type="text" id="endPicker" placeholder="Sfârșit" />
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <h3>Locuri recomandate</h3>
+            <div class="spot-list" data-spot-list></div>
+          </div>
+
+          <div class="panel-block">
+            <h3>Simulator cerere</h3>
+            <div class="scenario">
+              <div class="scenario-pills" data-scenario>
+                <button class="chip small active" data-scenario-option="standard">Standard</button>
+                <button class="chip small" data-scenario-option="office">Birouri</button>
+                <button class="chip small" data-scenario-option="events">Evenimente</button>
+              </div>
+              <div class="scenario-output">
+                <div>
+                  <span>Locuri recomandate</span>
+                  <strong data-scenario="spots">0</strong>
+                </div>
+                <div>
+                  <span>Grad ocupare estimat</span>
+                  <strong data-scenario="occupancy">0%</strong>
+                </div>
+                <div>
+                  <span>Venit orar</span>
+                  <strong data-scenario="revenue">0 lei</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-owner" data-panel-content>
+          <header class="panel-header">
+            <h2>Panou titular</h2>
+            <p>Activează locul tău și urmărește rezervările în timp real.</p>
+          </header>
+
+          <div class="panel-block">
+            <h3>Setări loc</h3>
+            <label for="ownerZone">Adresă / Zonă</label>
+            <input id="ownerZone" type="text" placeholder="Ex: Str. Buzesti 72" />
+            <div class="grid-two">
+              <div>
+                <label>Tarif recomandat</label>
+                <input id="ownerPrice" type="number" min="1" step="0.5" value="3" />
+              </div>
+              <div>
+                <label>Interval disponibil</label>
+                <input id="ownerSchedule" type="text" placeholder="09:00 - 18:00" />
+              </div>
+            </div>
+            <button class="btn primary" id="saveOwner">Publică locul</button>
+          </div>
+
+          <div class="panel-block">
+            <h3>Performanță</h3>
+            <div class="owner-stats">
+              <article>
+                <span>Rezervări luna curentă</span>
+                <strong data-owner="bookings">0</strong>
+              </article>
+              <article>
+                <span>Venit titular</span>
+                <strong data-owner="income">0 lei</strong>
+              </article>
+              <article>
+                <span>Ore disponibile</span>
+                <strong data-owner="hours">0</strong>
+              </article>
+            </div>
+            <div class="owner-log" data-owner-log></div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-impact" data-panel-content>
+          <header class="panel-header">
+            <h2>Impact & Pilot</h2>
+            <p>Estimări pentru un scenariu de 1.000 de locuri partajate zilnic 4 ore.</p>
+          </header>
+
+          <div class="impact-grid">
+            <article>
+              <span>Flux financiar lunar</span>
+              <strong>240.000 lei</strong>
+              <p>Volum total tranzacții (tarif mediu 3 lei/oră).</p>
+            </article>
+            <article>
+              <span>Buget local</span>
+              <strong>72.000 lei</strong>
+              <p>Estimare contribuție lunară pentru Primăria Municipiului București.</p>
+            </article>
+            <article>
+              <span>Beneficiu cetățeni</span>
+              <strong>15 min</strong>
+              <p>Timp mediu economisit per șofer la căutarea unui loc.</p>
+            </article>
+          </div>
+
+          <div class="impact-details">
+            <h3>Ce aduce platforma</h3>
+            <ul>
+              <li><strong>Harta live</strong> cu nivel de ocupare, tarife și acces la istoricul rezervărilor.</li>
+              <li><strong>Aplicații mobile</strong> pentru șoferi și titulari, cu notificări push și verificare foto.</li>
+              <li><strong>Dashboard municipal</strong> cu analitice, export fiscal și integrare API cu sistemul existent.</li>
+              <li><strong>Respectarea GDPR</strong>: date stocate în UE, criptate și anonimizate pentru rapoarte.</li>
+            </ul>
+          </div>
+
+          <div class="cta-card">
+            <h3>Gata pentru pilot?</h3>
+            <p>În 6 săptămâni putem lansa primele 1.000 de locuri partajate în București.</p>
+            <button class="btn primary" id="bookDemo">Programează o demonstrație</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="map-area">
+        <div class="map-toolbar">
+          <div>
+            <button class="chip small active" data-layer="availability"><i class="fas fa-signal"></i> Disponibilitate</button>
+            <button class="chip small" data-layer="pricing"><i class="fas fa-tag"></i> Tarif</button>
+            <button class="chip small" data-layer="reports"><i class="fas fa-camera"></i> Sesizări</button>
+          </div>
+          <div class="map-meta">
+            <span><i class="fas fa-circle text-green"></i> <span data-meta="available">0</span> locuri libere</span>
+            <span><i class="fas fa-circle text-orange"></i> <span data-meta="busy">0</span> ocupate</span>
+            <span><i class="fas fa-circle text-blue"></i> <span data-meta="ev">0</span> cu încărcare EV</span>
+          </div>
+        </div>
+        <div id="map"></div>
+
+        <div class="map-panel hidden" data-map-panel>
+          <div class="map-panel-header">
+            <h3>Insight București</h3>
+            <button class="action" data-close-map-panel><i class="fas fa-xmark"></i></button>
+          </div>
+          <div class="map-panel-body" data-map-panel-body></div>
+        </div>
+
+        <div class="toast" data-toast>
+          <i class="fas fa-circle-check"></i>
+          <span data-toast-message>Acțiune salvată!</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="notifications hidden" id="notificationDrawer">
+    <header>
+      <h3>Ultimele notificări</h3>
+      <button class="action" id="closeNotifications"><i class="fas fa-xmark"></i></button>
+    </header>
+    <ul data-notification-list></ul>
+  </div>
+
+  <div class="modal hidden" id="demoModal">
+    <div class="modal-card">
+      <header>
+        <h3>Programează o prezentare</h3>
+        <button class="action" id="closeModal"><i class="fas fa-xmark"></i></button>
+      </header>
+      <p>Spune-ne cum te putem contacta pentru a vedea platforma în acțiune.</p>
+      <label>Nume</label>
+      <input type="text" placeholder="Ex: Andrei Popescu" />
+      <label>Email</label>
+      <input type="email" placeholder="andrei@primarie.ro" />
+      <label>Observații</label>
+      <textarea rows="3" placeholder="Interval orar preferat, întrebări suplimentare..." ></textarea>
+      <button class="btn primary" id="submitDemo">Trimite solicitarea</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>
