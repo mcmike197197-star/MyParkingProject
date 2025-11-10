@@ -1,1245 +1,318 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>SmartParkBucuresti — Enhanced Edition</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="ParkSmart București – platformă smart city pentru rezervarea și partajarea locurilor de parcare." />
+  <title>ParkSmart București</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"/>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-<style>
-  :root{
-    --primary: #6366f1; --primary-dark: #4f46e5; --secondary: #f1f5f9; --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
-    --bg: #ffffff; --card: #ffffff; --text: #0f172a; --text-muted: #64748b; --border: #e2e8f0;
-    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1);
-    --radius: 8px; --radius-lg: 12px;
-  }
-  [data-theme='dark']{ 
-    --primary: #818cf8; 
-    --primary-dark: #6366f1; 
-    --secondary: #374151; 
-    --border: #4b5563; 
-    --text: #f9fafb; 
-    --text-muted: #9ca3af; 
-    --text-inverse: #111827; 
-    --bg: #0f172a; 
-    --card: #1e293b;
-    --success: #10b981; 
-    --warning: #f59e0b; 
-    --danger: #ef4444;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
-  .app{height:100vh;display:flex;flex-direction:column}
-  
-  /* Topbar */
-  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--card);border-bottom:1px solid var(--border);box-shadow:var(--shadow);z-index:1000}
-  .brand{display:flex;gap:12px;align-items:center}
-  .brand-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:var(--radius);display:flex;align-items:center;justify-content:center;color:white;font-size:18px}
-  .brand-text h1{font-size:18px;font-weight:700;color:var(--primary);margin:0}
-  .brand-text .tagline{font-size:11px;color:var(--text-muted);margin:0}
-  .controls{display:flex;gap:10px;align-items:center}
-  
-  /* Buttons */
-  .btn{background:var(--primary);color:var(--text-inverse);border:none;padding:10px 16px;border-radius:var(--radius);cursor:pointer;font-weight:600;transition:all .15s}
-  .btn:hover{background:var(--primary-dark);transform:translateY(-1px);box-shadow:var(--shadow)}
-  .btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
-  .btn.secondary:hover{background:var(--secondary)}
-  .btn.ghost{background:transparent;color:var(--text-muted);border:1px dashed var(--border)}
-  .btn.success{background:var(--success)} .btn.warning{background:var(--warning)} .btn.danger{background:var(--danger)}
-  
-  /* Inputs */
-  input,select,textarea{width:100%;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;transition:all 0.2s;margin-bottom:12px}
-  input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgb(99 102 241 / 0.1)}
-  .search-input{min-width:250px;padding-left:36px;border-radius:20px}
-  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);z-index:1}
-  
-  /* Layout */
-  .main{display:flex;flex:1;min-height:0}
-  .sidebar{width:360px;background:var(--card);padding:20px;overflow:auto;border-right:1px solid var(--border)}
-  .mapwrap{flex:1;position:relative;margin:8px;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-lg)}
-  #map{height:100%}
-  
-  /* Home */
-  .home-screen {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 24px;
-    padding: 20px;
-    background: var(--bg);
-    min-height: calc(100vh - 80px);
-    overflow-y: auto;
-  }
-
-  .home-card {
-    background: var(--card);
-    padding: 24px;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
-    max-width: 800px;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    align-items: center;
-    text-align: center;
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  
-  /* Stats */
-  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0;max-width:100%}
-  .stat-card{background:var(--secondary);padding:12px;border-radius:var(--radius);text-align:center;border:1px solid var(--border);transition:all 0.2s;min-width:0;color:var(--text)}
-  .stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-  .stat-value{font-size:18px;font-weight:700;color:var(--primary);margin-bottom:4px}
-  .stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase}
-  
-  /* Cards */
-  .section{margin-bottom:20px;padding:20px;background:var(--secondary);border-radius:var(--radius);border:1px solid var(--border)}
-  .section h3{margin:0 0 16px 0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
-  .spot-card{border:1px solid var(--border);padding:16px;border-radius:var(--radius);margin-bottom:12px;background:var(--card);transition:all 0.2s;position:relative;color:var(--text)}
-  .spot-card:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
-  .spot-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--primary);border-radius:2px 0 0 2px}
-  
-  /* Quick Actions */
-  .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
-  .quick-action{padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;transition:all 0.2s}
-  .quick-action:hover{background:var(--secondary);transform:translateY(-1px)}
-  .quick-action i{font-size:20px;margin-bottom:6px;display:block;color:var(--primary)}
-  
-  /* Filters */
-  .filter-pills{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-  .filter-pill{padding:6px 12px;background:var(--secondary);border:1px solid var(--border);border-radius:16px;font-size:12px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:4px}
-  .filter-pill.active{background:var(--primary);color:white;border-color:transparent}
-  
-  /* Modal */
-  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9999}
-  .modal{background:var(--card);padding:24px;border-radius:var(--radius-lg);width:500px;max-width:95%;box-shadow:var(--shadow-lg);border:1px solid var(--border)}
-  
-  /* Toast */
-  .toast{position:fixed;right:20px;bottom:20px;background:var(--card);color:var(--text);padding:16px 20px;border-radius:var(--radius);z-index:10001;display:none;box-shadow:var(--shadow-lg);border:1px solid var(--border);min-width:300px}
-  .toast.show{display:flex;align-items:center;gap:12px}
-  .toast.success{border-left:4px solid var(--success)} .toast.warning{border-left:4px solid var(--warning)} .toast.error{border-left:4px solid var(--danger)}
-  
-  /* Notification Center */
-  .notification-center{position:fixed;top:80px;right:20px;width:320px;max-height:400px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-lg);border:1px solid var(--border);display:none;z-index:9998}
-  .notification-header{padding:16px;border-bottom:1px solid var(--border);font-weight:600;background:var(--secondary)}
-  .notification-item{padding:12px 16px;border-bottom:1px solid var(--border);transition:background 0.2s}
-  .notification-item:hover{background:var(--secondary)}
-  
-  /* Rating */
-  .rating{display:flex;gap:4px;margin:8px 0}
-  .rating .star{color:var(--border);cursor:pointer;transition:color .1s}
-  .rating .star.active, .rating .star:hover, .rating:hover .star:hover ~ .star { color: var(--border); }
-  .rating:hover .star:hover { color: #ffd700!important; }
-  .rating .star.active { color: #ffd700; }
-  
-  /* Badge */
-  .badge{display:inline-flex;align-items:center;padding:3px 6px;background:var(--danger);color:white;border-radius:10px;font-size:10px;font-weight:500;position:absolute;top:-6px;right:-6px}
-  
-  /* Responsive */
-  @media (max-width:768px){.sidebar{display:none} .home-card{flex-direction:column} .stats-grid{grid-template-columns:1fr} .quick-actions{grid-template-columns:1fr}}
-  
-  .small{font-size:12px;color:var(--text-muted)}
-  .block{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px}
-  .list-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:var(--radius);margin-bottom:8px;background:var(--secondary);color:var(--text)}
-  /* Vehicle choice */
-  .vehicle-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
-  .vehicle-card{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px;text-align:center;cursor:pointer;transition:all .15s}
-  .vehicle-card i{font-size:22px;color:var(--primary);display:block;margin-bottom:6px}
-  .vehicle-card span{font-size:12px;color:var(--text)}
-  .vehicle-card.active{outline:2px solid var(--primary);box-shadow:0 0 0 3px rgb(99 102 241 / 0.15)}
-  /* Leaflet popups & controls themed */
-  .leaflet-popup-content-wrapper{background:var(--card);color:var(--text);border-radius:var(--radius)}
-  .leaflet-popup-tip{background:var(--card)}
-  .leaflet-control-zoom a{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border)!important}
-  .leaflet-control-attribution a{color:var(--primary)}
-  
-  /* Additional dark mode fixes */
-  .small{font-size:12px;color:var(--text-muted)}
-  .block{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px}
-  .list-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:var(--radius);margin-bottom:8px;background:var(--secondary);color:var(--text)}
-  
-  /* Force text colors in dark mode */
-  [data-theme='dark'] .spot-card,
-  [data-theme='dark'] .stat-card,
-  [data-theme='dark'] .list-item,
-  [data-theme='dark'] .section h3,
-  [data-theme='dark'] .modal-content h3,
-  [data-theme='dark'] b,
-  [data-theme='dark'] strong {
-    color: var(--text) !important;
-  }
-  
-  [data-theme='dark'] .brand-text h1 {
-    color: var(--primary) !important;
-  }
-</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-Sl2xNV1AqHcogW4Z7l66iRS0LlwM651c01qmPvvrLpzjAU6YewsGmmKzBSSMSmc5QwDFi1Cdm42HcImxEInilg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body>
+  <div class="app" data-theme="light">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon"><i class="fas fa-parking"></i></span>
+        <div>
+          <h1>ParkSmart București</h1>
+          <p>Parteneriat smart-city pentru parcări partajate</p>
+        </div>
+      </div>
+      <nav class="top-nav">
+        <button class="chip active" data-panel="home">Acasă</button>
+        <button class="chip" data-panel="buyer">Caut loc</button>
+        <button class="chip" data-panel="owner">Sunt titular</button>
+        <button class="chip" data-panel="impact">Impact & Pilot</button>
+      </nav>
+      <div class="actions">
+        <button class="action" id="openNotifications"><i class="fas fa-bell"></i><span class="badge" data-badge>0</span></button>
+        <button class="action" id="toggleTheme"><i class="fas fa-moon"></i></button>
+        <button class="btn primary" id="ctaButton">Începe pilotul</button>
+      </div>
+    </header>
 
-<div id="app" class="app" data-theme="light">
-  <!-- Enhanced Topbar -->
-  <div class="topbar">
-    <div class="brand">
-      <div class="brand-icon">
-        <i class="fas fa-parking"></i>
-      </div>
-      <div class="brand-text">
-        <h1>SmartPark<br>București</h1>
-        <p class="tagline">Soluția inteligentă pentru parcare</p>
-      </div>
-    </div>
-    
-    <div class="controls">
-      <div style="position: relative;">
-        <i class="fas fa-search search-icon"></i>
-        <input id="searchInput" class="search-input" placeholder="Caută locație (ex: Piața Universității)"/>
-      </div>
-      <button id="searchBtn" class="btn">
-        <i class="fas fa-search"></i> Caută
-      </button>
-      <button id="notificationBtn" class="btn secondary" style="position: relative;">
-        <i class="fas fa-bell"></i>
-        <span id="notificationCount" class="badge" style="display: none;">0</span>
-      </button>
-      <button id="toggleTheme" class="btn secondary">
-        <i class="fas fa-moon"></i> <span id="themeText">Dark</span>
-      </button>
-      <div id="authArea" style="display:flex; gap:8px; align-items:center">
-        <div id="userLabel" class="small">Neautentificat</div>
-        <button id="btnLogin" class="btn ghost">
-          <i class="fas fa-sign-in-alt"></i> Login
-        </button>
-        <button id="btnLogout" class="btn ghost" style="display:none">
-          <i class="fas fa-sign-out-alt"></i> Logout
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Notification Center -->
-  <div id="notificationCenter" class="notification-center">
-    <div class="notification-header">
-      <i class="fas fa-bell"></i> Notificări
-    </div>
-    <div id="notificationList">
-      <div class="notification-item">
-        <div style="font-weight: 500;">Bine ai venit!</div>
-        <div class="small">Începe prin a alege rolul tău</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main -->
-  <div class="main">
-    <div class="sidebar">
-      <!-- Enhanced Home Screen -->
-      <div id="homeScreen" style="display:block" class="home-screen">
-        <div class="home-card">
-          <div style="width:100%; max-width: 500px;">
-            <h2 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 700; line-height: 1.2;">SmartPark<br>București</h2>
-            <p style="color: var(--text-muted); margin-bottom: 24px; font-size: 16px; line-height: 1.5;">
-              Descoperă o nouă modalitate de a găsi și rezerva locuri de parcare în București.
+    <main class="content">
+      <aside class="sidebar" data-sidebar>
+        <section class="panel" id="panel-home" data-panel-content>
+          <div class="hero">
+            <span class="hero-pill">Povestea de început</span>
+            <h2>De la o discuție între vecini la un proiect smart-city complet.</h2>
+            <p>
+              ParkSmart București pornește din Piața Victoriei, unde locurile rezidențiale stăteau goale ore întregi. Am construit un
+              prototip funcțional care permite titularilor să își partajeze locul atunci când nu îl folosesc, iar șoferii să rezerve
+              rapid și legal, cu tarife între 1 și 5 lei/oră. Primăria primește transparență totală și venituri noi.
             </p>
-            
-            <div class="stats-grid" style="margin-bottom: 24px;">
-              <div class="stat-card">
-                <div class="stat-value" id="totalSpots">30</div>
-                <div class="stat-label">Locuri</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-value" id="activeUsers">127</div>
-                <div class="stat-label">Users</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-value" id="avgPrice">2.8</div>
-                <div class="stat-label">Lei/oră</div>
-              </div>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 400px;">
-              <button id="roleBuyerBtn" class="btn" style="width:100%; padding: 16px; font-size: 15px;">
-                <i class="fas fa-search"></i> 🔎 Sunt Cumpărător
-              </button>
-              <button id="roleOwnerBtn" class="btn" style="width:100%; padding: 16px; font-size: 15px;">
-                <i class="fas fa-car"></i> 🅿️ Sunt Proprietar
-              </button>
-            </div>
-          </div>
-          
-          <div style="width:100%; max-width: 300px; margin-top: 20px; text-align: center;">
-            <div style="background: linear-gradient(135deg, var(--primary), var(--primary-dark)); padding: 40px; border-radius: var(--radius); color: white; box-shadow: var(--shadow-lg);">
-              <i class="fas fa-parking" style="font-size: 48px; margin-bottom: 16px; display: block;"></i>
-              <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Parcare Inteligentă</div>
-              <div style="font-size: 14px; opacity: 0.9;">Găsește locul perfect în București</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Enhanced Buyer Panel -->
-      <div id="buyerPanel" style="display:none">
-        <!-- Quick Actions -->
-        <div class="quick-actions">
-          <div class="quick-action" onclick="findNearestSpot()">
-            <i class="fas fa-location-arrow"></i>
-            <div>Cel mai apropiat</div>
-          </div>
-          <div class="quick-action" onclick="showCheapestSpots()">
-            <i class="fas fa-dollar-sign"></i>
-            <div>Cel mai ieftin</div>
-          </div>
-          <div class="quick-action" onclick="showFavorites()">
-            <i class="fas fa-heart"></i>
-            <div>Favorite</div>
-          </div>
-        </div>
-
-        <div class="section">
-          <h3><i class="fas fa-filter"></i> Filtre Avansate</h3>
-          
-          <label class="block">Preț maxim: <span id="filterPriceVal">5.0</span> lei/oră</label>
-          <input id="filterPrice" type="range" min="1" max="5" step="0.1" value="5"/>
-
-          <div class="filter-pills">
-            <div class="filter-pill" data-filter="available">
-              <i class="fas fa-clock"></i> Disponibil acum
-            </div>
-            <div class="filter-pill" data-filter="cheap">
-              <i class="fas fa-tag"></i> Sub 3 lei
-            </div>
-            <div class="filter-pill" data-filter="premium">
-              <i class="fas fa-star"></i> Premium
+            <div class="hero-actions">
+              <button class="btn primary" data-panel="buyer">Vreau să rezerv</button>
+              <button class="btn ghost" data-panel="owner">Am un loc liber</button>
             </div>
           </div>
 
-          <label class="block">Rază căutare</label>
-          <select id="radiusSelect">
-            <option value="200">200m - Foarte aproape</option>
-            <option value="300" selected>300m - Aproape</option>
-            <option value="500">500m - Zona largă</option>
-            <option value="1000">1km - Zona extinsă</option>
-          </select>
-
-          <button id="showAll" class="btn secondary" style="width:100%;">
-            <i class="fas fa-eye"></i> Resetează filtre
-          </button>
-        </div>
-
-        <div class="section">
-          <h3><i class="fas fa-clock"></i> Rezervări Active</h3>
-          <div id="activeBookings"></div>
-        </div>
-
-        <div class="section">
-          <h3><i class="fas fa-heart"></i> Locuri Favorite</h3>
-          <div id="favoritesList"></div>
-        </div>
-
-        <div class="section">
-          <h3><i class="fas fa-history"></i> Istoric & Recenzii</h3>
-          <div id="historyList"></div>
-        </div>
-
-        <div class="section">
-          <h3><i class="fas fa-map-marker-alt"></i> Locuri Preferate</h3>
-          <div id="preferredPlacesList"></div>
-          <button id="addPlaceBtn" class="btn secondary" style="width:100%; margin-top: 12px;">
-            <i class="fas fa-plus"></i> Adaugă Loc Preferat
-          </button>
-        </div>
-
-      </div>
-
-      <!-- Enhanced Owner Panel -->
-      <div id="ownerPanel" style="display:none">
-        <div class="section">
-          <h3><i class="fas fa-chart-line"></i> Dashboard</h3>
           <div class="stats-grid">
-            <div class="stat-card">
-              <div class="stat-value" id="ownerRevenue">0</div>
-              <div class="stat-label">Venit (lei)</div>
+            <article class="stat-card">
+              <span>Total locuri active</span>
+              <strong data-stat="spots">0</strong>
+              <p>rezidențiale + publice integrate în pilot</p>
+            </article>
+            <article class="stat-card">
+              <span>Rezervări confirmate</span>
+              <strong data-stat="bookings">0</strong>
+              <p>flux operațional complet auditabil</p>
+            </article>
+            <article class="stat-card">
+              <span>Venituri estimate primărie</span>
+              <strong data-stat="city-income">0 lei</strong>
+              <p>calcul transparent pentru scenariul pilot</p>
+            </article>
+          </div>
+
+          <div class="timeline">
+            <h3>Planul de implementare</h3>
+            <ul>
+              <li>
+                <span>Săptămâna 1-2</span>
+                Protocol cu Primăria, validarea cadrului legal și selecția zonelor pilot.
+              </li>
+              <li>
+                <span>Săptămâna 3-4</span>
+                Integrare tehnică, verificarea documentelor titularilor și fluxuri foto pentru raportare.
+              </li>
+              <li>
+                <span>Săptămâna 5-6</span>
+                Lansare pilot, campanie de informare și monitorizare live din dashboardul ParkSmart.
+              </li>
+              <li>
+                <span>Săptămâna 7-8</span>
+                Analiza indicatorilor, extindere graduală și integrare cu sistemul municipal de plăți.
+              </li>
+            </ul>
+          </div>
+
+          <div class="story-cards">
+            <article>
+              <i class="fas fa-compass"></i>
+              <h4>Navigație live</h4>
+              <p>Direcții către locul rezervat și countdown până la expirarea intervalului.</p>
+            </article>
+            <article>
+              <i class="fas fa-shield-check"></i>
+              <h4>Trasabilitate GDPR</h4>
+              <p>Documente criptate, audit trail complet și raportări foto pentru abuzuri.</p>
+            </article>
+            <article>
+              <i class="fas fa-chart-line"></i>
+              <h4>Decizii bazate pe date</h4>
+              <p>Heatmap-uri, nivel de ocupare și scenarii de tarifare pentru administrație.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-buyer" data-panel-content>
+          <header class="panel-header">
+            <h2>Rezervă inteligent</h2>
+            <p>Selectează un interval și găsește cel mai potrivit loc disponibil.</p>
+          </header>
+
+          <div class="panel-block">
+            <label>Caută zonă</label>
+            <div class="search">
+              <i class="fas fa-magnifying-glass"></i>
+              <input type="search" id="searchInput" placeholder="Ex: Piața Victoriei" />
             </div>
-            <div class="stat-card">
-              <div class="stat-value" id="ownerReservations">0</div>
-              <div class="stat-label">Rezervări</div>
+            <div class="filters" data-filters>
+              <button class="chip small active" data-filter="all">Toate</button>
+              <button class="chip small" data-filter="public">Public</button>
+              <button class="chip small" data-filter="residential">Rezidențial</button>
+              <button class="chip small" data-filter="evening">Disponibil seara</button>
+              <button class="chip small" data-filter="electric">Cu încărcare EV</button>
             </div>
-            <div class="stat-card">
-              <div class="stat-value" id="ownerSpotsCount">0</div>
-              <div class="stat-label">Locuri</div>
+            <div class="date-grid">
+              <input type="text" id="datePicker" placeholder="Data" />
+              <input type="text" id="startPicker" placeholder="Start" />
+              <input type="text" id="endPicker" placeholder="Sfârșit" />
             </div>
           </div>
-        </div>
 
-        <div class="section">
-          <h3><i class="fas fa-plus-circle"></i> Publică Loc Nou</h3>
-          
-          <h4 style="margin: 12px 0 8px 0; font-size: 14px;">Informații personale</h4>
-          <input id="ownerName" placeholder="Nume"/>
-          <input id="ownerLastName" placeholder="Prenume"/>
-          <input id="ownerCNP" placeholder="CNP"/>
-          <input id="ownerEmail" placeholder="email@exemplu.ro"/>
-          
-          <label class="block">Contract de închiriere</label>
-          <input id="ownerContract" type="file" accept="image/*"/>
-          <img id="contractPreview" style="display:none; width: 100%; margin-top: 8px; border-radius: var(--radius);"/>
-
-          <h4 style="margin: 16px 0 8px 0; font-size: 14px;">Detalii Loc</h4>
-          <input id="spotNumber" placeholder="Numărul locului (ex: 12)"/>
-          <input id="spotStreet" placeholder="Strada (ex: Str. Moșilor 15)"/>
-          <input id="spotPrice" type="number" min="1" max="10" step="0.5" value="2" placeholder="Preț per oră"/>
-          
-          <label class="block">Program disponibilitate</label>
-          <div style="display:flex;gap:8px">
-            <input id="availFrom" type="time" value="08:00"/>
-            <input id="availTo" type="time" value="20:00"/>
+          <div class="panel-block">
+            <h3>Locuri recomandate</h3>
+            <div class="spot-list" data-spot-list></div>
           </div>
-          
-          <button id="publishSpot" class="btn" style="width:100%;">
-            <i class="fas fa-upload"></i> Publică Locul
-          </button>
+
+          <div class="panel-block">
+            <h3>Simulator cerere</h3>
+            <div class="scenario">
+              <div class="scenario-pills" data-scenario>
+                <button class="chip small active" data-scenario-option="standard">Standard</button>
+                <button class="chip small" data-scenario-option="office">Birouri</button>
+                <button class="chip small" data-scenario-option="events">Evenimente</button>
+              </div>
+              <div class="scenario-output">
+                <div>
+                  <span>Locuri recomandate</span>
+                  <strong data-scenario="spots">0</strong>
+                </div>
+                <div>
+                  <span>Grad ocupare estimat</span>
+                  <strong data-scenario="occupancy">0%</strong>
+                </div>
+                <div>
+                  <span>Venit orar</span>
+                  <strong data-scenario="revenue">0 lei</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-owner" data-panel-content>
+          <header class="panel-header">
+            <h2>Panou titular</h2>
+            <p>Activează locul tău și urmărește rezervările în timp real.</p>
+          </header>
+
+          <div class="panel-block">
+            <h3>Setări loc</h3>
+            <label for="ownerZone">Adresă / Zonă</label>
+            <input id="ownerZone" type="text" placeholder="Ex: Str. Buzesti 72" />
+            <div class="grid-two">
+              <div>
+                <label>Tarif recomandat</label>
+                <input id="ownerPrice" type="number" min="1" step="0.5" value="3" />
+              </div>
+              <div>
+                <label>Interval disponibil</label>
+                <input id="ownerSchedule" type="text" placeholder="09:00 - 18:00" />
+              </div>
+            </div>
+            <button class="btn primary" id="saveOwner">Publică locul</button>
+          </div>
+
+          <div class="panel-block">
+            <h3>Performanță</h3>
+            <div class="owner-stats">
+              <article>
+                <span>Rezervări luna curentă</span>
+                <strong data-owner="bookings">0</strong>
+              </article>
+              <article>
+                <span>Venit titular</span>
+                <strong data-owner="income">0 lei</strong>
+              </article>
+              <article>
+                <span>Ore disponibile</span>
+                <strong data-owner="hours">0</strong>
+              </article>
+            </div>
+            <div class="owner-log" data-owner-log></div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panel-impact" data-panel-content>
+          <header class="panel-header">
+            <h2>Impact & Pilot</h2>
+            <p>Estimări pentru un scenariu de 1.000 de locuri partajate zilnic 4 ore.</p>
+          </header>
+
+          <div class="impact-grid">
+            <article>
+              <span>Flux financiar lunar</span>
+              <strong>240.000 lei</strong>
+              <p>Volum total tranzacții (tarif mediu 3 lei/oră).</p>
+            </article>
+            <article>
+              <span>Buget local</span>
+              <strong>72.000 lei</strong>
+              <p>Estimare contribuție lunară pentru Primăria Municipiului București.</p>
+            </article>
+            <article>
+              <span>Beneficiu cetățeni</span>
+              <strong>15 min</strong>
+              <p>Timp mediu economisit per șofer la căutarea unui loc.</p>
+            </article>
+          </div>
+
+          <div class="impact-details">
+            <h3>Ce aduce platforma</h3>
+            <ul>
+              <li><strong>Harta live</strong> cu nivel de ocupare, tarife și acces la istoricul rezervărilor.</li>
+              <li><strong>Aplicații mobile</strong> pentru șoferi și titulari, cu notificări push și verificare foto.</li>
+              <li><strong>Dashboard municipal</strong> cu analitice, export fiscal și integrare API cu sistemul existent.</li>
+              <li><strong>Respectarea GDPR</strong>: date stocate în UE, criptate și anonimizate pentru rapoarte.</li>
+            </ul>
+          </div>
+
+          <div class="cta-card">
+            <h3>Gata pentru pilot?</h3>
+            <p>În 6 săptămâni putem lansa primele 1.000 de locuri partajate în București.</p>
+            <button class="btn primary" id="bookDemo">Programează o demonstrație</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="map-area">
+        <div class="map-toolbar">
+          <div>
+            <button class="chip small active" data-layer="availability"><i class="fas fa-signal"></i> Disponibilitate</button>
+            <button class="chip small" data-layer="pricing"><i class="fas fa-tag"></i> Tarif</button>
+            <button class="chip small" data-layer="reports"><i class="fas fa-camera"></i> Sesizări</button>
+          </div>
+          <div class="map-meta">
+            <span><i class="fas fa-circle text-green"></i> <span data-meta="available">0</span> locuri libere</span>
+            <span><i class="fas fa-circle text-orange"></i> <span data-meta="busy">0</span> ocupate</span>
+            <span><i class="fas fa-circle text-blue"></i> <span data-meta="ev">0</span> cu încărcare EV</span>
+          </div>
+        </div>
+        <div id="map"></div>
+
+        <div class="map-panel hidden" data-map-panel>
+          <div class="map-panel-header">
+            <h3>Insight București</h3>
+            <button class="action" data-close-map-panel><i class="fas fa-xmark"></i></button>
+          </div>
+          <div class="map-panel-body" data-map-panel-body></div>
         </div>
 
-        <div class="section">
-          <h3><i class="fas fa-list"></i> Locurile Mele</h3>
-          <div id="ownerSpotsList"></div>
+        <div class="toast" data-toast>
+          <i class="fas fa-circle-check"></i>
+          <span data-toast-message>Acțiune salvată!</span>
         </div>
-      </div>
-    </div>
-
-    <div class="mapwrap"><div id="map"></div></div>
+      </section>
+    </main>
   </div>
-</div>
 
-<!-- Enhanced Login Modal -->
-<div id="loginModal" class="modal-backdrop">
-  <div class="modal">
-    <h3 style="margin-top: 0;"><i class="fas fa-sign-in-alt"></i> Autentificare</h3>
-    <p class="small">Alege rolul și introdu datele pentru a accesa aplicația.</p>
-    
-    <label class="block">Rol</label>
-    <select id="loginRole">
-      <option value="buyer">🔎 Cumpărător</option>
-      <option value="owner">🅿️ Proprietar</option>
-    </select>
-    
-    <label class="block">Nume complet</label>
-    <input id="loginName" placeholder="Nume complet"/>
-    
-    <label class="block">Email</label>
-    <input id="loginEmail" placeholder="email@exemplu.ro"/>
-    
-    <div id="buyerExtra" style="display:none">
-      <label class="block">Număr înmatriculare</label>
-      <input id="loginPlate" placeholder="B-123-ABC"/>
-      
-      <label class="block">Telefon</label>
-      <input id="loginPhone" type="tel" placeholder="07xx xxx xxx"/>
-      
-      <label class="block">Tip vehicul</label>
-      <div class="vehicle-options">
-        <div class="vehicle-card" data-type="small">
-          <i class="fas fa-car-side"></i>
-          <span>Mică</span>
-        </div>
-        <div class="vehicle-card" data-type="sedan">
-          <i class="fas fa-car"></i>
-          <span>Sedan</span>
-        </div>
-        <div class="vehicle-card" data-type="suv">
-          <i class="fas fa-truck-monster"></i>
-          <span>SUV</span>
-        </div>
-      </div>
-      <div class="small">Alege tipul pentru a-ți recomanda locuri potrivite.</div>
-    </div>
-    
-    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px">
-      <button class="btn secondary" onclick="closeLoginModal()">
-        <i class="fas fa-times"></i> Anulează
-      </button>
-      <button class="btn" id="loginSubmit">
-        <i class="fas fa-check"></i> Autentifică
-      </button>
+  <div class="notifications hidden" id="notificationDrawer">
+    <header>
+      <h3>Ultimele notificări</h3>
+      <button class="action" id="closeNotifications"><i class="fas fa-xmark"></i></button>
+    </header>
+    <ul data-notification-list></ul>
+  </div>
+
+  <div class="modal hidden" id="demoModal">
+    <div class="modal-card">
+      <header>
+        <h3>Programează o prezentare</h3>
+        <button class="action" id="closeModal"><i class="fas fa-xmark"></i></button>
+      </header>
+      <p>Spune-ne cum te putem contacta pentru a vedea platforma în acțiune.</p>
+      <label>Nume</label>
+      <input type="text" placeholder="Ex: Andrei Popescu" />
+      <label>Email</label>
+      <input type="email" placeholder="andrei@primarie.ro" />
+      <label>Observații</label>
+      <textarea rows="3" placeholder="Interval orar preferat, întrebări suplimentare..." ></textarea>
+      <button class="btn primary" id="submitDemo">Trimite solicitarea</button>
     </div>
   </div>
-</div>
 
-<!-- Generic Modal -->
-<div id="modalBackdrop" class="modal-backdrop">
-  <div class="modal" id="modalContent"></div>
-</div>
-
-<div id="toast" class="toast"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script>
-/* Enhanced SmartParkBucuresti */
-function $(id){ return document.getElementById(id); }
-function toast(msg, type='info', t=3000){ const el=$('toast'); el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'info-circle'}"></i> ${msg}`; el.className = `toast show ${type}`; setTimeout(()=>el.classList.remove('show'), t); }
-function uid(pref='id'){ return pref + '_' + Math.random().toString(36).slice(2,9); }
-function nowISO(){ return new Date().toISOString(); }
-const DB = { load(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){return null} }, save(k,v){ localStorage.setItem(k, JSON.stringify(v)); } };
-const KEY_SPOTS='spb_spots', KEY_BOOK='spb_bookings', KEY_REP='spb_reports', KEY_FAV='spb_favs', KEY_USER='spb_user', KEY_OWNER='spb_owner', KEY_THEME='spb_theme', KEY_PLACES='spb_places';
-
-/* Theme */
-function applyTheme(theme){ const appEl = $('app'); const themeText = $('themeText'); appEl.setAttribute('data-theme', theme); DB.save(KEY_THEME, theme); if(themeText) { themeText.textContent = theme==='dark' ? 'Light' : 'Dark'; $('toggleTheme').querySelector('i').className = theme==='dark' ? 'fas fa-sun' : 'fas fa-moon'; } }
-(function initTheme(){ applyTheme('light'); $('toggleTheme').addEventListener('click', ()=>{ const cur = $('app').getAttribute('data-theme') || 'light'; applyTheme(cur==='dark' ? 'light' : 'dark'); }); })();
-
-let spots = DB.load(KEY_SPOTS) || []; let bookings = DB.load(KEY_BOOK) || []; let reports = DB.load(KEY_REP) || []; let favs = DB.load(KEY_FAV) || []; let currentUser = DB.load(KEY_USER) || null; let currentOwner = DB.load(KEY_OWNER) || null; let preferredPlaces = DB.load(KEY_PLACES) || [];
-
-/* Map */
-const map = L.map('map').setView([44.4379,26.0246],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'© OpenStreetMap' }).addTo(map);
-let markerLayer = L.layerGroup().addTo(map); let searchCircle = null;
-
-/* Demo spots */
-if(!spots.length){
-  const streets = ["Str. Luterană","Bd. Magheru","Str. Moșilor","Calea Dorobanți","Str. Traian"];
-  for(let i=0;i<30;i++){
-    const lat=44.4379+(Math.random()-0.5)*0.02;
-    const lng=26.0246+(Math.random()-0.5)*0.02;
-    const start = Math.floor(Math.random()*8+6);
-    const end = Math.min(23, start + Math.floor(Math.random()*8+3));
-    const rating = Number((Math.random()*2+3).toFixed(1));
-    const ratingCount = Math.floor(Math.random() * 10) + 5;
-    spots.push({
-      id:uid('spot'), lat, lng,
-      street:streets[Math.floor(Math.random()*streets.length)],
-      number:i+1,
-      price: Number((Math.random()*4+1).toFixed(1)),
-      availFrom: `${String(start).padStart(2,'0')}:00`,
-      availTo: `${String(end).padStart(2,'0')}:00`,
-      ownerId:null,
-      rating: rating,
-      ratingCount: ratingCount,
-      ratingSum: rating * ratingCount
-    });
-  }
-  DB.save(KEY_SPOTS, spots);
-}
-
-/* Markers */
-function markerColorForSpot(spot){ const now=new Date(); const current = bookings.find(b=>b.spotId===spot.id && b.status==='active' && new Date(b.start)<=now && new Date(b.end)>now); const isFav = favs.includes(spot.id); if(current) return '#ef4444'; if(isFav) return '#f59e0b'; return '#10b981'; }
-function drawMarkers(filter=()=>true){ markerLayer.clearLayers(); spots.filter(filter).forEach(spot=>{ const color = markerColorForSpot(spot); const mark = L.circleMarker([spot.lat, spot.lng], { radius:10, color:'#fff', weight: 2, fillColor:color, fillOpacity:0.9 }).addTo(markerLayer); const popup = document.createElement('div'); const stars = '★'.repeat(Math.floor(spot.rating)); const photoHtml = spot.imageUrl ? `<img src="${spot.imageUrl}" style="width:100%;height:120px;object-fit:cover;border-radius:var(--radius);margin-bottom:8px;"/>` : '';
-const descHtml = spot.description ? `<div class="small" style="margin-bottom: 8px;">${spot.description}</div>` : '';
-popup.innerHTML = `<div style="min-width: 250px;">
-  ${photoHtml}
-  <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-    <b>Loc #${spot.number}</b>
-    <div style="color: #ffd700;">${stars} ${spot.rating}</div>
-  </div>
-  ${descHtml}
-  <div class="small" style="margin-bottom: 8px;">${spot.street}</div>
-  <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
-    <span style="font-weight: 600; color: var(--primary);">${spot.price} lei/h</span>
-    <span class="small">${spot.availFrom}-${spot.availTo}</span>
-  </div>
-  <div style="display:flex;gap:6px;margin-bottom:8px">
-    <button class="btn" onclick="openBookingModal('${spot.id}')"><i class="fas fa-calendar-plus"></i> Rezervă</button>
-    <button class="btn secondary" onclick="toggleFav('${spot.id}')"><i class="fas fa-heart"></i></button>
-    <button class="btn secondary" onclick="reportSpot('${spot.id}')"><i class="fas fa-flag"></i></button>
-  </div>
-  <div style="display:flex;gap:6px;">
-    <a class="btn secondary" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}" target="_blank" style="flex: 1; text-align: center;"><i class="fas fa-route"></i> GPS</a>
-    <a class="btn secondary" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${spot.lat},${spot.lng}" target="_blank" style="flex: 1; text-align: center;"><i class="fas fa-street-view"></i> Street View</a>
-  </div>
-</div>`; mark.bindPopup(popup); }); }
-
-/* Quick Actions */
-function findNearestSpot(){ if(!navigator.geolocation) { toast('Geolocalizarea nu este disponibilă', 'error'); return; } navigator.geolocation.getCurrentPosition(pos => { const userLat = pos.coords.latitude; const userLng = pos.coords.longitude; let nearest = null; let minDist = Infinity; spots.forEach(spot => { const dist = distanceMeters(userLat, userLng, spot.lat, spot.lng); if(dist < minDist) { minDist = dist; nearest = spot; } }); if(nearest) { map.setView([nearest.lat, nearest.lng], 17); toast(`Cel mai apropiat: Loc #${nearest.number}`, 'success'); } }, () => { toast('Nu s-a putut obține locația', 'error'); }); }
-function showCheapestSpots(){ const cheapest = spots.filter(s => s.price <= 2); drawMarkers(s => cheapest.includes(s)); toast(`${cheapest.length} locuri ieftine`, 'success'); }
-function showFavorites(){ if(!favs.length) { toast('Nu ai favorite', 'warning'); return; } drawMarkers(s => favs.includes(s.id)); toast(`${favs.length} favorite`, 'success'); }
-
-/* Report Spot */
-function reportSpot(spotId) {
-  const spot = spots.find(s => s.id === spotId);
-  if (!spot) return;
-  
-  const modal = $('modalContent');
-  modal.innerHTML = `
-    <div style="text-align: center; margin-bottom: 20px;">
-      <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #ef4444, #dc2626); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
-        <i class="fas fa-flag" style="color: white; font-size: 24px;"></i>
-      </div>
-      <h3 style="margin: 0; color: var(--text);">Raportează loc ocupat ilegal</h3>
-      <p class="small" style="margin: 8px 0 0;">Loc #${spot.number} • ${spot.street}</p>
-    </div>
-
-    <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: var(--radius); padding: 16px; margin-bottom: 20px;">
-      <div style="display: flex; align-items: flex-start; gap: 12px;">
-        <i class="fas fa-info-circle" style="color: #f39c12; font-size: 18px; margin-top: 2px;"></i>
-        <div>
-          <h4 style="margin: 0 0 8px; color: #856404; font-size: 14px;">Instrucțiuni importante:</h4>
-          <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.4;">
-            Te rugăm să atașezi o poză în care numărul locului #${spot.number} este clar vizibil împreună cu mașina care ocupă locul ilegal.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <label class="block" style="font-weight: 600; margin-bottom: 8px;">
-        <i class="fas fa-camera" style="color: var(--primary); margin-right: 6px;"></i>
-        Poză cu locul ocupat ilegal
-      </label>
-      <div style="border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; text-align: center; background: var(--secondary); margin-bottom: 16px;">
-        <input type="file" id="reportPhoto" accept="image/*" capture="camera" style="display: none;">
-        <div id="photoPreview" style="display: none; margin-bottom: 12px;">
-          <img id="previewImage" style="max-width: 100%; max-height: 200px; border-radius: var(--radius);">
-        </div>
-        <button type="button" class="btn" onclick="$('reportPhoto').click()" style="margin-bottom: 8px;">
-          <i class="fas fa-camera"></i> Folosește camera pentru a face o poză în timp real
-        </button>
-        <p class="small" style="color: var(--text-muted); margin: 0;">Formatul recomandat: JPG, PNG</p>
-      </div>
-
-      <label class="block" style="font-weight: 600; margin-bottom: 8px;">
-        <i class="fas fa-edit" style="color: var(--primary); margin-right: 6px;"></i>
-        Descrierea problemei (opțional)
-      </label>
-      <textarea id="reportDetails" rows="4" placeholder="Descrie situația în detaliu..." style="resize: vertical;"></textarea>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;gap:12px;margin-top:24px;">
-      <button class="btn secondary" onclick="closeModal()" style="flex: 1;">
-        <i class="fas fa-times"></i> Anulează
-      </button>
-      <button class="btn danger" onclick="submitReport('${spotId}')" style="flex: 2;">
-        <i class="fas fa-paper-plane"></i> Trimite Raportul
-      </button>
-    </div>
-  `;
-  showModal();
-
-  // Handle photo upload
-  $('reportPhoto').onchange = function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    
-    const reader = new FileReader();
-    reader.onload = function(ev) {
-      $('previewImage').src = ev.target.result;
-      $('photoPreview').style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-  };
-}
-
-function submitReport(spotId) {
-  const details = $('reportDetails').value.trim();
-  const photoFile = $('reportPhoto').files[0];
-  
-  let photoData = null;
-  if (photoFile) {
-    const reader = new FileReader();
-    reader.onload = function(ev) {
-      photoData = ev.target.result;
-      saveReport();
-    };
-    reader.readAsDataURL(photoFile);
-  } else {
-    saveReport();
-  }
-  
-  function saveReport() {
-    const report = {
-      id: uid('report'),
-      spotId: spotId,
-      reason: 'occupied',
-      details: details,
-      photo: photoData,
-      timestamp: nowISO(),
-      user: currentUser ? currentUser.email : 'anonim'
-    };
-    
-    reports.push(report);
-    DB.save(KEY_REP, reports);
-    
-    closeModal();
-    toast('Raport trimis cu succes!', 'success');
-  }
-}
-
-/* Favorites */
-function refreshFavsUI(){ const el=$('favoritesList'); if(!favs.length) { el.innerHTML = '<div class="small" style="text-align: center; padding: 20px;">Niciun favorit</div>'; return; } el.innerHTML=''; favs.forEach(id=>{ const s = spots.find(x=>x.id===id); if(!s) return; const d=document.createElement('div'); d.className='spot-card'; d.innerHTML=`<div style="display: flex; justify-content: space-between;"><div><b>Loc #${s.number}</b><div class="small">${s.street} • ${s.price} lei/h</div></div><button class="btn danger" onclick="toggleFav('${s.id}')" style="padding: 6px;"><i class="fas fa-trash"></i></button></div>`; el.appendChild(d); }); }
-function toggleFav(id){ if(favs.includes(id)) { favs = favs.filter(x=>x!==id); toast('Eliminat din favorite', 'warning'); } else { favs.push(id); toast('Adăugat la favorite', 'success'); } DB.save(KEY_FAV, favs); refreshFavsUI(); drawMarkers(); }
-
-
-/* Booking Modal */
-function openBookingModal(spotId){ if(!currentUser){ openLoginModal(); toast('Login necesar', 'warning'); return; } const spot = spots.find(s=>s.id===spotId); if(!spot){ toast('Spot invalid', 'error'); return; } const modal = $('modalContent'); modal.innerHTML = `<h3><i class="fas fa-calendar-plus"></i> Rezervare — Loc #${spot.number}</h3><div style="background: var(--secondary); padding: 16px; border-radius: var(--radius); margin-bottom: 16px;"><div><b>${spot.street}</b></div><div class="small">Preț: ${spot.price} lei/oră • ${spot.availFrom}-${spot.availTo}</div></div><div class="section"><label class="block">Selectează data</label><input id="bkDates" type="text" placeholder="Alege date..." /><div style="display:flex;gap:12px;margin-top:12px"><div style="flex:1"><label class="block">Ora start</label><input id="bkStartTime" type="time" value="${new Date().toTimeString().slice(0,5)}"/></div><div style="flex:1"><label class="block">Durata (ore)</label><input id="bkDuration" type="number" min="1" max="12" value="2"/></div></div><div id="pricePreview" style="margin-top:16px;padding:12px;background:var(--secondary);border-radius:var(--radius);"></div></div><div style="display:flex;justify-content:flex-end;gap:12px"><button class="btn secondary" onclick="closeModal()">Închide</button><button class="btn" id="confirmBookingBtn"><i class="fas fa-check"></i> Confirmă</button></div>`; showModal(); const fp = flatpickr("#bkDates", { mode:'multiple', dateFormat:'Y-m-d', minDate:'today', maxDate: new Date().fp_incr(7), onChange: updatePrice }); function updatePrice(){ const dates = $('bkDates').value ? $('bkDates').value.split(',').length : 0; const dur = Number($('bkDuration').value)||1; const total = dates * dur * spot.price; $('pricePreview').innerHTML = `Zile: ${dates} • Total: <span style="color: var(--primary); font-weight: 600;">${total.toFixed(2)} lei</span>`; } updatePrice(); $('bkStartTime').addEventListener('change', updatePrice); $('bkDuration').addEventListener('input', updatePrice); $('confirmBookingBtn').onclick = function(){ const dates = $('bkDates').value ? $('bkDates').value.split(',').map(s=>s.trim()).filter(Boolean) : []; if(!dates.length){ toast('Selectează o dată', 'warning'); return; } const dur = Number($('bkDuration').value) || 1; const startTime = $('bkStartTime').value; dates.forEach(d => { const [y,m,day] = d.split('-').map(Number); const [h,mm] = startTime.split(':').map(Number); const start = new Date(y,m-1,day,h,mm); const end = new Date(start.getTime() + dur*3600*1000); const bk = { id:uid('bk'), spotId:spot.id, start:start.toISOString(), end:end.toISOString(), durationHours:dur, pricePerHour:spot.price, createdAt:nowISO(), status:'active', user:currentUser.email, reviewed: false, rating: 0 }; bookings.push(bk); }); DB.save(KEY_BOOK, bookings); closeModal(); toast('Rezervare creată!', 'success'); refreshBookingsUI(); drawMarkers(); }; }
-
-/* Countdown */
-const timers = {};
-function startCountdown(id, endDate){ if(timers[id]) return; function tick(){ const el = $('count_'+id); if(!el){ clearInterval(timers[id]); delete timers[id]; return; } const mins = Math.max(0, Math.ceil((endDate - new Date())/60000)); const h = Math.floor(mins/60), m = mins%60; el.textContent = mins>0 ? `⏳ ${h}h ${m}m` : '⏳ Expirată'; if(mins<=0){ clearInterval(timers[id]); delete timers[id]; const bk = bookings.find(x=>x.id===id); if(bk) bk.status='ended'; DB.save(KEY_BOOK,bookings); refreshBookingsUI(); drawMarkers(); } } tick(); timers[id]=setInterval(tick, 60000); }
-function cancelBooking(id){ const b = bookings.find(x=>x.id===id); if(!b) return; b.status='canceled'; DB.save(KEY_BOOK,bookings); toast('Rezervare anulată', 'warning'); refreshBookingsUI(); drawMarkers(); }
-
-/* Reviews */
-function openReviewModal(bookingId) {
-  const booking = bookings.find(b => b.id === bookingId);
-  const spot = spots.find(s => s.id === booking.spotId);
-  if (!booking || !spot) return;
-
-  const modal = $('modalContent');
-  modal.innerHTML = `
-    <h3><i class="fas fa-star"></i> Evaluează Loc #${spot.number}</h3>
-    <p class="small">${spot.street}</p>
-    <div class="rating" id="reviewRating" style="justify-content: center; font-size: 24px;">
-        <span class="star" data-value="1">★</span>
-        <span class="star" data-value="2">★</span>
-        <span class="star" data-value="3">★</span>
-        <span class="star" data-value="4">★</span>
-        <span class="star" data-value="5">★</span>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:12px; margin-top:20px;">
-        <button class="btn secondary" onclick="closeModal()">Anulează</button>
-        <button class="btn" id="saveReviewBtn">Salvează</button>
-    </div>
-  `;
-  showModal();
-
-  let currentRating = 0;
-  const stars = modal.querySelectorAll('.star');
-  stars.forEach(star => {
-      star.onmouseover = () => {
-          stars.forEach(s => {
-              s.classList.toggle('active', parseInt(s.getAttribute('data-value')) <= parseInt(star.getAttribute('data-value')));
-          });
-      };
-      star.onmouseout = () => {
-          stars.forEach(s => {
-              s.classList.toggle('active', parseInt(s.getAttribute('data-value')) <= currentRating);
-          });
-      };
-      star.onclick = () => {
-          currentRating = parseInt(star.getAttribute('data-value'));
-      };
-  });
-
-  $('saveReviewBtn').onclick = () => {
-      if (currentRating === 0) {
-          toast('Selectează o notă', 'warning');
-          return;
-      }
-      submitReview(bookingId, currentRating);
-  };
-}
-
-function submitReview(bookingId, rating) {
-    const booking = bookings.find(b => b.id === bookingId);
-    const spot = spots.find(s => s.id === booking.spotId);
-    if (!booking || !spot) return;
-
-    booking.reviewed = true;
-    booking.rating = rating;
-
-    if (!spot.ratingCount) spot.ratingCount = 0;
-    if (!spot.ratingSum) spot.ratingSum = 0;
-
-    spot.ratingSum += rating;
-    spot.ratingCount += 1;
-    spot.rating = Number((spot.ratingSum / spot.ratingCount).toFixed(1));
-
-    DB.save(KEY_BOOKINGS, bookings);
-    DB.save(KEY_SPOTS, spots);
-
-    closeModal();
-    toast('Mulțumim pentru recenzie!', 'success');
-    refreshBookingsUI();
-    drawMarkers();
-}
-
-/* Owner */
-$('ownerContract').addEventListener('change', function(e){ const f = this.files && this.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{ $('contractPreview').src=ev.target.result; $('contractPreview').style.display='block'; }; r.readAsDataURL(f); });
-$('publishSpot').addEventListener('click', ()=>{
-const name=$('ownerName').value.trim(), last=$('ownerLastName').value.trim(), cnp=$('ownerCNP').value.trim(), email=$('ownerEmail').value.trim();
-const contract = $('ownerContract').files && $('ownerContract').files[0];
-const num=$('spotNumber').value.trim(), street=$('spotStreet').value.trim(), price=Number($('spotPrice').value)||1, from=$('availFrom').value||'08:00', to=$('availTo').value||'20:00';
-if(!name||!last||!cnp||!email||!contract||!num||!street){ toast('Completează toate câmpurile', 'warning'); return; }
-const r = new FileReader(); r.onload = function(ev){ currentOwner = { id:uid('owner'), name, last, cnp, email, contractData:ev.target.result }; DB.save(KEY_OWNER, currentOwner); const c = map.getCenter(); const spot = { id:uid('spot'), lat:c.lat + (Math.random()-0.5)*0.001, lng:c.lng + (Math.random()-0.5)*0.001, street, number:num, price, availFrom:from, availTo:to, ownerId: currentOwner.id, rating: 5.0, imageUrl: '', description: '' }; spots.push(spot); DB.save(KEY_SPOTS, spots); toast('Loc publicat!', 'success'); showOwnerPanel(); updateOwnerDashboard(); drawMarkers(); }; r.readAsDataURL(contract); });
-function updateOwnerDashboard(){ if(!currentOwner){ $('ownerSpotsCount').textContent = '0'; $('ownerRevenue').textContent='0'; $('ownerReservations').textContent='0'; $('ownerSpotsList').innerHTML=''; return; } const mySpots = spots.filter(s=>s.ownerId===currentOwner.id); $('ownerSpotsCount').textContent = mySpots.length; let revenue=0, cnt=0; bookings.forEach(b=>{ const s = spots.find(sp=>sp.id===b.spotId); if(s && s.ownerId===currentOwner.id){ revenue += (b.durationHours || 1) * b.pricePerHour; cnt++; } }); $('ownerRevenue').textContent = revenue.toFixed(0); $('ownerReservations').textContent = cnt; const el = $('ownerSpotsList'); el.innerHTML=''; mySpots.forEach(s=>{ const d=document.createElement('div'); d.className='spot-card'; d.innerHTML=`<b>Loc #${s.number}</b> ${s.street}<div class="small">${s.price} lei/h • ${s.availFrom}-${s.availTo}</div><div style="margin-top:8px"><button class="btn secondary" onclick="editSpot('${s.id}')">Editează</button> <button class="btn danger" onclick="removeSpot('${s.id}')">Șterge</button></div>`; el.appendChild(d); }); }
-function editSpot(id) {
-    const s = spots.find(x => x.id === id);
-    if (!s) return;
-    const modal = $('modalContent');
-    modal.innerHTML = `
-      <h3>Editează loc #${s.number}</h3>
-      <label class="block">Preț</label>
-      <input id="edit_price" value="${s.price}" type="number"/>
-      <label class="block">Disponibil de la</label>
-      <input id="edit_from" type="time" value="${s.availFrom}"/>
-      <label class="block">Până la</label>
-      <input id="edit_to" type="time" value="${s.availTo}"/>
-      <label class="block" style="margin-top:12px;">Poză (Opțional)</label>
-      <input id="edit_img_file" type="file" accept="image/*"/>
-      <img id="edit_img_preview" src="${s.imageUrl || ''}" style="max-width:100%; border-radius:var(--radius); margin-top:8px; ${s.imageUrl ? '' : 'display:none;'}"/>
-      <label class="block" style="margin-top:12px;">Descriere (Opțional)</label>
-      <textarea id="edit_desc" rows="3" placeholder="Ex: Loc acoperit, acces facil...">${s.description || ''}</textarea>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
-          <button class="btn secondary" onclick="closeModal()">Închide</button>
-          <button class="btn" id="saveEdit">Salvează</button>
-      </div>
-    `;
-    showModal();
-
-    let newImageData = null;
-    $('edit_img_file').onchange = function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-            newImageData = ev.target.result;
-            const preview = $('edit_img_preview');
-            preview.src = newImageData;
-            preview.style.display = 'block';
-        };
-        reader.readAsDataURL(file);
-    };
-
-    $('saveEdit').onclick = () => {
-        s.price = Number($('edit_price').value) || s.price;
-        s.availFrom = $('edit_from').value || s.availFrom;
-        s.availTo = $('edit_to').value || s.availTo;
-        if (newImageData) {
-            s.imageUrl = newImageData;
-        }
-        s.description = $('edit_desc').value.trim();
-        DB.save(KEY_SPOTS, spots);
-        closeModal();
-        updateOwnerDashboard();
-        drawMarkers();
-        toast('Salvat', 'success');
-    };
-}
-function removeSpot(id){ if(!confirm('Ștergi locul?')) return; spots = spots.filter(s=>s.id!==id); DB.save(KEY_SPOTS,spots); updateOwnerDashboard(); drawMarkers(); toast('Loc șters', 'success'); }
-
-/* Login */
-function toggleBuyerFields(){ const isBuyer = $('loginRole').value === 'buyer'; $('buyerExtra').style.display = isBuyer ? 'block' : 'none'; }
-function initVehiclePicker(){ const cards = document.querySelectorAll('.vehicle-card'); cards.forEach(c=>{ c.onclick = ()=>{ cards.forEach(x=>x.classList.remove('active')); c.classList.add('active'); c.setAttribute('aria-selected','true'); }; }); }
-function openLoginModal(prefRole){ $('loginModal').style.display='flex'; if(prefRole) $('loginRole').value = prefRole; toggleBuyerFields(); initVehiclePicker(); }
-function closeLoginModal(){ $('loginModal').style.display='none'; }
-$('btnLogin').addEventListener('click', ()=> openLoginModal());
-$('loginRole').addEventListener('change', toggleBuyerFields);
-$('loginSubmit').addEventListener('click', ()=>{
-  const role = $('loginRole').value;
-  const name=$('loginName').value.trim();
-  const email=$('loginEmail').value.trim();
-  if(!name||!email){ toast('Completează nume și email', 'warning'); return; }
-
-  let extra = {};
-  if(role==='buyer'){
-    const plate = ($('loginPlate').value||'').trim().toUpperCase();
-    const phone = ($('loginPhone').value||'').trim();
-    const sel = document.querySelector('.vehicle-card.active');
-    const vehicleType = sel ? sel.getAttribute('data-type') : '';
-    // Basic validations (Romanian-like plate and phone)
-    const plateOK = /^[A-Z]{1,2}-?\d{2,3}-?[A-Z]{2,3}$/.test(plate);
-    const phoneOK = /^(\+4)?07\d{8}$/.test(phone.replace(/\s|-/g,''));
-    if(!plateOK){ toast('Număr înmatriculare invalid (ex: B-123-ABC)', 'warning'); return; }
-    if(!phoneOK){ toast('Telefon invalid (ex: 07xxxxxxxx)', 'warning'); return; }
-    if(!vehicleType){ toast('Selectează tipul vehiculului', 'warning'); return; }
-    extra = { plate, phone, vehicleType };
-  }
-
-  currentUser = { id: uid('user'), name, email, role, ...extra };
-  DB.save(KEY_USER, currentUser);
-  $('userLabel').textContent = `${currentUser.name} (${currentUser.role})`;
-  $('btnLogin').style.display='none';
-  $('btnLogout').style.display='inline-block';
-  closeLoginModal();
-  toast('Autentificat: '+currentUser.name, 'success');
-  if(role==='owner') showOwnerPanel(); else showBuyerPanel();
-});
-$('btnLogout').addEventListener('click', ()=>{ if(confirm('Deconectezi?')){ currentUser=null; DB.save(KEY_USER,null); $('userLabel').textContent='Neautentificat'; $('btnLogin').style.display='inline-block'; $('btnLogout').style.display='none'; goHome(); toast('Deconectat', 'info'); } });
-
-/* Navigation */
-$('roleBuyerBtn').addEventListener('click', ()=>{ if(!currentUser){ openLoginModal('buyer'); return; } if(currentUser.role !== 'buyer'){ toast('Rol incorect. Deloghează-te.', 'warning'); return; } showBuyerPanel(); });
-$('roleOwnerBtn').addEventListener('click', ()=>{ if(!currentUser){ openLoginModal('owner'); return; } if(currentUser.role !== 'owner'){ toast('Rol incorect. Deloghează-te.', 'warning'); return; } showOwnerPanel(); });
-function goHome(){ $('homeScreen').style.display='flex'; $('buyerPanel').style.display='none'; $('ownerPanel').style.display='none'; }
-function showBuyerPanel(){ $('homeScreen').style.display='none'; $('ownerPanel').style.display='none'; $('buyerPanel').style.display='block'; refreshFavsUI(); refreshBookingsUI(); refreshPreferredPlacesUI(); drawMarkers(); }
-function showOwnerPanel(){ $('homeScreen').style.display='none'; $('buyerPanel').style.display='none'; $('ownerPanel').style.display='block'; updateOwnerDashboard(); drawMarkers(); }
-
-/* Preferred Places */
-let selectingPlaceCoords = null;
-let tempPlaceMarker = null;
-
-function refreshPreferredPlacesUI(){
-  const el = $('preferredPlacesList');
-  if(!preferredPlaces.length){
-    el.innerHTML = '<div class="small" style="text-align: center; padding: 10px;">Niciun loc salvat.</div>';
-    return;
-  }
-  el.innerHTML = '';
-  preferredPlaces.forEach(p => {
-    const d = document.createElement('div');
-    d.className = 'list-item';
-    const icons = {'muncă':'briefcase', 'acasă':'home', 'doctor':'clinic-medical', 'cumpărături':'shopping-cart', 'altul':'map-marker-alt'};
-    d.innerHTML = `
-      <div style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;" onclick="searchAroundPlace('${p.id}')">
-        <i class="fas fa-${icons[p.type] || 'map-marker-alt'}" style="color:var(--primary)"></i>
-        <div>
-          <b>${p.name}</b>
-          <div class="small">${p.type.charAt(0).toUpperCase() + p.type.slice(1)}</div>
-        </div>
-      </div>
-      <button class="btn danger" onclick="removePlace('${p.id}')" style="padding: 6px;"><i class="fas fa-trash"></i></button>
-    `;
-    el.appendChild(d);
-  });
-}
-
-function searchAroundPlace(placeId){
-  const place = preferredPlaces.find(p => p.id === placeId);
-  if(!place) return;
-  map.setView([place.lat, place.lng], 16);
-  if(searchCircle) map.removeLayer(searchCircle);
-  const radius = Number($('radiusSelect').value) || 300;
-  searchCircle = L.circle([place.lat, place.lng], { radius }).addTo(map);
-  drawMarkers(spot => distanceMeters(place.lat, place.lng, spot.lat, spot.lng) < radius);
-  toast(`Afișare locuri la ${radius}m de ${place.name}`, 'success');
-}
-
-function removePlace(placeId){
-  if(!confirm('Ștergi acest loc?')) return;
-  preferredPlaces = preferredPlaces.filter(p => p.id !== placeId);
-  DB.save(KEY_PLACES, preferredPlaces);
-  refreshPreferredPlacesUI();
-  toast('Loc șters', 'warning');
-}
-
-function startPlaceSelection(){
-  closeModal();
-  toast('Apasă pe hartă pentru a alege locația', 'info');
-  if(tempPlaceMarker) map.removeLayer(tempPlaceMarker);
-  map.once('click', function(e){
-    selectingPlaceCoords = e.latlng;
-    tempPlaceMarker = L.marker(selectingPlaceCoords, { draggable: true }).addTo(map);
-    tempPlaceMarker.on('dragend', function(ev){
-      selectingPlaceCoords = ev.target.getLatLng();
-    });
-    openAddPlaceModal(true); // Re-open modal
-  });
-}
-
-function openAddPlaceModal(resuming=false){
-  const modal = $('modalContent');
-  modal.innerHTML = `
-    <h3><i class="fas fa-plus"></i> Adaugă Loc Preferat</h3>
-    <label class="block">Denumire (ex: Birou, Acasă)</label>
-    <input id="placeName" placeholder="Nume loc"/>
-    
-    <label class="block">Tip</label>
-    <select id="placeType">
-      <option value="muncă">🏢 Muncă</option>
-      <option value="acasă">🏠 Acasă</option>
-      <option value="doctor">🏥 Doctor</option>
-      <option value="cumpărături">🛒 Cumpărături</option>
-      <option value="altul">📍 Altul</option>
-    </select>
-
-    <div style="margin-top:16px;">
-      <button class="btn secondary" id="selectOnMapBtn" style="width:100%">
-        <i class="fas fa-map-pin"></i> ${selectingPlaceCoords ? 'Modifică locația pe hartă' : 'Selectează pe hartă'}
-      </button>
-      ${selectingPlaceCoords ? `<div class="small" style="text-align:center; margin-top:8px;">Locație selectată! Poți trage pin-ul pe hartă.</div>` : ''}
-    </div>
-
-    <div style="display:flex;justify-content:flex-end;gap:12px; margin-top:20px;">
-      <button class="btn secondary" onclick="cancelAddPlace()">Anulează</button>
-      <button class="btn" id="savePlaceBtn">Salvează</button>
-    </div>
-  `;
-  if(!resuming) {
-    selectingPlaceCoords = null;
-    if(tempPlaceMarker) map.removeLayer(tempPlaceMarker);
-  }
-  showModal();
-
-  $('selectOnMapBtn').onclick = startPlaceSelection;
-  $('savePlaceBtn').onclick = savePlace;
-}
-
-function cancelAddPlace(){
-  if(tempPlaceMarker) map.removeLayer(tempPlaceMarker);
-  tempPlaceMarker = null;
-  selectingPlaceCoords = null;
-  closeModal();
-}
-
-function savePlace(){
-  const name = $('placeName').value.trim();
-  const type = $('placeType').value;
-  if(!name){
-    toast('Introdu o denumire', 'warning');
-    return;
-  }
-  if(!selectingPlaceCoords){
-    toast('Selectează o locație pe hartă', 'warning');
-    return;
-  }
-  const newPlace = {
-    id: uid('place'),
-    name,
-    type,
-    lat: selectingPlaceCoords.lat,
-    lng: selectingPlaceCoords.lng
-  };
-  preferredPlaces.push(newPlace);
-  DB.save(KEY_PLACES, preferredPlaces);
-  refreshPreferredPlacesUI();
-  cancelAddPlace();
-  toast('Loc preferat salvat!', 'success');
-}
-
-$('addPlaceBtn').addEventListener('click', openAddPlaceModal);
-
-/* Search */
-$('searchBtn').addEventListener('click', async ()=>{ const q = $('searchInput').value.trim(); if(!q) return; try{ const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`; const res = await fetch(url); const data = await res.json(); if(!data || !data.length){ toast('Locație negăsită', 'error'); return; } const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon); map.setView([lat,lon],16); const rad = Number($('radiusSelect').value) || 300; if(searchCircle) map.removeLayer(searchCircle); searchCircle = L.circle([lat,lon], { radius: rad, color:'#6366f1', fill:false }).addTo(map); drawMarkers(s => distanceMeters(s.lat,s.lng,lat,lon) <= rad); toast('Căutare completă', 'success'); }catch(e){ toast('Eroare căutare', 'error'); } });
-$('showAll').addEventListener('click', ()=>{ if(searchCircle) map.removeLayer(searchCircle); searchCircle=null; drawMarkers(); map.setView([44.4379,26.0246],13); toast('Filtre resetate', 'info'); });
-
-/* Filters */
-$('filterPrice').addEventListener('input', ()=>{ $('filterPriceVal').textContent = $('filterPrice').value; applyFilters(); });
-function applyFilters(){ const max=Number($('filterPrice').value); drawMarkers(s=>s.price <= max); }
-
-// Filter pills functionality
-document.addEventListener('DOMContentLoaded', () => {
-  const filterPills = document.querySelectorAll('.filter-pill');
-  filterPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      // Toggle active state
-      pill.classList.toggle('active');
-      
-      const filter = pill.getAttribute('data-filter');
-      const now = new Date();
-      const currentHour = now.getHours();
-      
-      if (filter === 'available') {
-        if (pill.classList.contains('active')) {
-          // Show only spots available now
-          drawMarkers(s => {
-            const availFrom = parseInt(s.availFrom.split(':')[0]);
-            const availTo = parseInt(s.availTo.split(':')[0]);
-            return currentHour >= availFrom && currentHour <= availTo;
-          });
-          toast('Afișare locuri disponibile acum', 'success');
-        } else {
-          drawMarkers();
-        }
-      } else if (filter === 'cheap') {
-        if (pill.classList.contains('active')) {
-          // Show spots under 3 lei
-          drawMarkers(s => s.price <= 3);
-          toast('Afișare locuri sub 3 lei', 'success');
-        } else {
-          drawMarkers();
-        }
-      } else if (filter === 'premium') {
-        if (pill.classList.contains('active')) {
-          // Show spots with rating >= 4.5
-          drawMarkers(s => s.rating >= 4.5);
-          toast('Afișare locuri premium', 'success');
-        } else {
-          drawMarkers();
-        }
-      }
-      
-      // Deactivate other pills when one is activated
-      if (pill.classList.contains('active')) {
-        filterPills.forEach(otherPill => {
-          if (otherPill !== pill) {
-            otherPill.classList.remove('active');
-          }
-        });
-      }
-    });
-  });
-});
-
-/* Bookings */
-function refreshBookingsUI(){ const activeEl = $('activeBookings'); const historyEl = $('historyList'); activeEl.innerHTML=''; historyEl.innerHTML=''; const now = new Date(); const userBookings = currentUser ? bookings.filter(b => b.user === currentUser.email) : []; if(!userBookings.length) { activeEl.innerHTML = '<div class="small" style="text-align: center; padding: 20px;">Nicio rezervare</div>'; historyEl.innerHTML = '<div class="small" style="text-align: center; padding: 20px;">Niciun istoric</div>'; return; } userBookings.forEach(b=>{ const spot = spots.find(s=>s.id===b.spotId) || {number:'?', street:''}; const start = new Date(b.start), end = new Date(b.end); if(b.status==='active' && end > now){ const div=document.createElement('div'); div.className='list-item'; div.innerHTML = `<div><b>Loc #${spot.number}</b><div class="small">${spot.street}</div></div><div><div id="count_${b.id}">⏳ …</div><button class="btn danger" onclick="cancelBooking('${b.id}')" style="margin-top: 6px; padding: 4px 8px; font-size: 11px;">Anulează</button></div>`; activeEl.appendChild(div); startCountdown(b.id, end); } else { const div=document.createElement('div'); div.className='spot-card'; const status = b.status==='canceled' ? 'Anulat' : 'Finalizat'; let actionHtml = ''; if(b.status === 'ended' && !b.reviewed){ actionHtml = `<button class="btn" onclick="openReviewModal('${b.id}')" style="padding: 6px 10px; font-size: 12px;"><i class="fas fa-star"></i> Evaluează</button>`; } else if (b.reviewed) { actionHtml = `<div style="color: #ffd700; font-weight: 500;">${'★'.repeat(b.rating)}</div>`; } else { actionHtml = `<div class="small">${b.status}</div>`; } div.innerHTML = `<b>Loc #${spot.number}</b> • ${status}<div class="small">${start.toLocaleDateString()} • ${(b.durationHours * b.pricePerHour).toFixed(0)} lei</div>${actionHtml}`; historyEl.appendChild(div); } }); }
-
-function openReviewModal(bookingId){
-  const modal = $('modalContent');
-  modal.innerHTML = `
-    <h3><i class="fas fa-star"></i> Evaluează experiența ta</h3>
-    <div class="section">
-      <label class="block">Cât de mulțumit ai fost de experiența ta?</label>
-      <div class="rating">
-        <i class="fas fa-star" onclick="setRating(1)"></i>
-        <i class="fas fa-star" onclick="setRating(2)"></i>
-        <i class="fas fa-star" onclick="setRating(3)"></i>
-        <i class="fas fa-star" onclick="setRating(4)"></i>
-        <i class="fas fa-star" onclick="setRating(5)"></i>
-      </div>
-      <div id="ratingValue"></div>
-      <label class="block">Detalii suplimentare (opțional)</label>
-      <textarea id="reviewDetails" placeholder="Descrie experiența ta" rows="3"></textarea>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px">
-      <button class="btn secondary" onclick="closeModal()">
-        <i class="fas fa-times"></i> Închide
-      </button>
-      <button class="btn" id="saveReview">
-        <i class="fas fa-paper-plane"></i> Trimite evaluare
-      </button>
-    </div>
-  `;
-  showModal();
-
-  let ratingValue = 0;
-  function setRating(value){
-    ratingValue = value;
-    const ratingStars = document.querySelectorAll('.rating i');
-    ratingStars.forEach((star, index) => {
-      if(index < value){
-        star.style.color = '#ffd700';
-      } else {
-        star.style.color = '';
-      }
-    });
-    $('ratingValue').textContent = `Ai ales nota ${value}`;
-  }
-
-  $('saveReview').onclick = ()=>{
-    const review = {
-      id: uid('review'),
-      bookingId,
-      rating: ratingValue,
-      details: $('reviewDetails').value.trim(),
-      timestamp: nowISO()
-    };
-    const booking = bookings.find(b => b.id === bookingId);
-    booking.reviewed = true;
-    booking.rating = ratingValue;
-    DB.save(KEY_BOOKINGS, bookings);
-    DB.save(KEY_REVIEWS, reviews.concat(review));
-    closeModal();
-    toast('Evaluare trimisă cu succes! Mulțumim pentru contribuție.', 'success');
-    refreshBookingsUI();
-  };
-}
-
-/* Utils */
-function distanceMeters(lat1,lon1,lat2,lon2){ const R=6371e3; const toRad=v=>v*Math.PI/180; const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1); const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
-function showModal(){ $('modalBackdrop').style.display='flex'; }
-function closeModal(){ $('modalBackdrop').style.display='none'; $('modalContent').innerHTML=''; }
-
-/* Notification toggle */
-$('notificationBtn').addEventListener('click', ()=>{ const center = $('notificationCenter'); center.style.display = center.style.display === 'block' ? 'none' : 'block'; });
-
-/* Init */
-drawMarkers(); refreshFavsUI(); refreshBookingsUI(); updateOwnerDashboard();
-if(currentUser){ $('userLabel').textContent = `${currentUser.name} (${currentUser.role})`; $('btnLogin').style.display='none'; $('btnLogout').style.display='inline-block'; }
-
-/* Stats update */
-function updateStats(){ $('totalSpots').textContent = spots.length; $('activeUsers').textContent = Math.floor(Math.random()*50+100); const avg = spots.reduce((sum,s)=>sum+s.price,0)/spots.length; $('avgPrice').textContent = avg.toFixed(1); }
-updateStats();
-
-/* Expose functions */
-/* Report Modal */
-function openReportModal(spotId){
-  const spot = spots.find(s=>s.id===spotId);
-  const modal = $('modalContent');
-  modal.innerHTML = `
-    <h3><i class="fas fa-exclamation-triangle"></i> Raportează loc ocupat ilegal</h3>
-    <div style="background: var(--warning); color: white; padding: 16px; border-radius: var(--radius); margin-bottom: 16px;">
-      <div style="font-weight: 600; margin-bottom: 8px;"><i class="fas fa-info-circle"></i> Instrucțiuni importante:</div>
-      <div style="font-size: 14px;">Te rugăm să atașezi o poză în care numărul locului <b>#${spot.number}</b> este clar vizibil împreună cu mașina care ocupă locul ilegal.</div>
-    </div>
-    
-    <div class="section">
-      <label class="block">Număr loc (verifică că este corect)</label>
-      <input id="repNum" value="${spot.number}" readonly style="background: var(--secondary);"/>
-      
-      <label class="block">Strada</label>
-      <input value="${spot.street}" readonly style="background: var(--secondary);"/>
-      
-      <label class="block">Poză cu locul ocupat ilegal</label>
-      <input id="repImg" type="file" accept="image/*" capture="environment"/>
-      <div class="small" style="margin-top: 4px; color: var(--warning);">
-        <i class="fas fa-camera"></i> Folosește camera pentru a face o poză în timp real
-      </div>
-      <img id="repPrev" style="display:none; width: 100%; margin-top: 12px; border-radius: var(--radius); border: 2px solid var(--border);"/>
-      
-      <label class="block" style="margin-top: 12px;">Detalii suplimentare (opțional)</label>
-      <textarea id="repDetails" placeholder="Descrie situația (ex: mașină fără autorizație, parcare pe locuri pentru persoane cu dizabilități, etc.)" rows="3"></textarea>
-    </div>
-    
-    <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px">
-      <button class="btn secondary" onclick="closeModal()">
-        <i class="fas fa-times"></i> Închide
-      </button>
-      <button class="btn warning" id="sendRep">
-        <i class="fas fa-paper-plane"></i> Trimite raport
-      </button>
-    </div>
-  `;
-  showModal();
-  
-  $('repImg').addEventListener('change', e=>{
-    const f = e.target.files && e.target.files[0]; 
-    if(!f) return;
-    $('repPrev').src = URL.createObjectURL(f); 
-    $('repPrev').style.display='block';
-    toast('Poză încărcată cu succes', 'success');
-  });
-  
-  $('sendRep').onclick = ()=>{
-    const f = $('repImg').files && $('repImg').files[0]; 
-    if(!f){ 
-      toast('Te rugăm să atașezi o poză cu locul ocupat', 'warning'); 
-      return; 
-    }
-    
-    const reader = new FileReader();
-    reader.onload = ()=>{
-      const report = {
-        id: uid('rep'), 
-        spotId, 
-        number: $('repNum').value, 
-        street: spot.street,
-        img: reader.result, 
-        details: $('repDetails').value.trim(),
-        reportedBy: currentUser ? currentUser.email : 'anonim',
-        timestamp: nowISO()
-      };
-      
-      reports.push(report); 
-      DB.save(KEY_REP, reports); 
-      closeModal(); 
-      toast('Raport trimis cu succes! Mulțumim pentru contribuție.', 'success'); 
-      
-      // Add notification for successful report
-      if(currentUser) {
-        setTimeout(() => {
-          toast('Raportul tău a fost înregistrat și va fi verificat în 24h', 'info', 5000);
-        }, 2000);
-      }
-    };
-    reader.readAsDataURL(f);
-  };
-}
-
-window.openBookingModal = openBookingModal;
-window.toggleFav = toggleFav;
-window.closeModal = closeModal;
-window.findNearestSpot = findNearestSpot;
-window.showCheapestSpots = showCheapestSpots;
-window.showFavorites = showFavorites;
-window.editSpot = editSpot;
-window.removeSpot = removeSpot;
-window.cancelBooking = cancelBooking;
-window.openLoginModal = openLoginModal;
-window.closeLoginModal = closeLoginModal;
-window.openReportModal = openReportModal;
-</script>
-
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/js/app.js"></script>
 </body>
 </html>
